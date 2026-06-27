@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Contrat location saisonnière</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{font-family:Arial;max-width:900px;margin:auto;padding:20px;background:#f5f5f5;}
+.container{background:white;padding:20px;border-radius:10px;}
+input, select{width:100%;padding:8px;margin:6px 0;}
+.info{background:#eef;padding:10px;margin:10px 0;}
+button{width:100%;padding:12px;background:#2e7d32;color:white;border:none;cursor:pointer;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>CONTRAT LOCATION SAISONNIÈRE</h2>
+
+<input id="nom" placeholder="Nom">
+<input id="prenom" placeholder="Prénom">
+<input id="adresse" placeholder="Adresse">
+
+<label>Arrivée</label>
+<input type="date" 16h00 id="start">
+
+<label>Départ</label>
+<input type="date" id="end">
+
+<label>Numéro de contrat (optionnel repartir de 1 au debut de chaque mois)</label>
+<input id="numContrat" type="text" placeholder="Laisser vide pour auto">
+
+<label>Nombre d'adultes</label>
+<input id="adultes" type="number" value="1">
+
+<label>Nombre d'enfants</label>
+<input id="enfants" type="number" value="0">
+
+<input id="prix" type="number" placeholder="Prix total">
+
+<h4>Type de location</h4>
+<select id="typeLoc">
+  <option value="long">Plus de 15 jours → 30%</option>
+  <option value="court">Moins de 15 jours → 100%</option>
+</select>
+
+<div class="info" id="info"></div>
+
+
+
+<button onclick="genererPDF()">GÉNÉRER LE CONTRAT PDF</button>
+
+</div>
+
+<script>
+
+
+
+
+
+
+
+
+// 🔥 NUMÉRO DE CONTRAT SIMPLE ET SÛR
+
+function getNumero() {
+
+  const input = document.getElementById("numContrat");
+
+  const d = new Date();
+  const annee = d.getFullYear();
+  const mois = String(d.getMonth() + 1).padStart(2, "0");
+
+  const key = "contrat_" + annee + "_" + mois;
+
+  let n = localStorage.getItem(key);
+
+  if (n === null) {
+    n = 1;
+  } else {
+    n = parseInt(n) + 1;
+  }
+
+  // si l'utilisateur a saisi un nombre → on l'utilise comme base
+  if (input && input.value && input.value.trim() !== "") {
+    const base = parseInt(input.value);
+
+    if (!isNaN(base)) {
+      n = base;
+      localStorage.setItem(key, n);
+    }
+  } else {
+    localStorage.setItem(key, n);
+  }
+
+  const compteur = String(n).padStart(3, "0");
+
+  return `${annee}-${mois}-${compteur}`;
+}
+   
+
+// 📅 JOURS
+function jours(){
+  const a = new Date(document.getElementById("start").value);
+  const b = new Date(document.getElementById("end").value);
+  return Math.max(Math.ceil((b-a)/86400000),0);
+}
+
+// 👥 PERSONNES
+function adultes(){ return Number(document.getElementById("adultes").value); }
+function enfants(){ return Number(document.getElementById("enfants").value); }
+function total(){ return adultes()+enfants(); }
+
+// 💰 TAXE
+function taxe(){
+  return jours() * adultes() * 0.66;
+}
+
+// 💰 ARRHES
+function arrhes(){
+  const prix = Number(document.getElementById("prix").value);
+  const type = document.getElementById("typeLoc").value;
+  return type==="long" ? prix*0.30 : prix*1.00;
+}
+
+// 📊 INFO LIVE
+setInterval(()=>{
+  document.getElementById("info").innerHTML =
+    "Durée : "+jours()+" jours<br>"+
+    "Personnes : "+total()+"<br>"+
+    "Taxe : "+taxe().toFixed(2)+" €<br>"+
+    "Arrhes : "+arrhes().toFixed(2)+" €";
+},500);
+
+function formatDateFR(dateStr) {
+    if (!dateStr) return "";
+
+    const [annee, mois, jour] = dateStr.split("-");
+    return `${jour}/${mois}/${annee}`;
+}
+
+// 🧾 PDF COMPLET
+function genererPDF(){
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  let y=10;
+  const line=(t)=>{
+    doc.text(String(t),10,y);
+    y+=6;
+    if(y>280){doc.addPage();y=10;}
+  };
+
+  const num = getNumero();
+
+  const nom = document.getElementById("nom").value;
+  const prenom = document.getElementById("prenom").value;
+  const adresse = document.getElementById("adresse").value;
+
+  doc.setFontSize(10);
+
+  // 🔥 TITRE
+  line(`CONTRAT N° ${num}`);// 📅 DATE D'ÉDITION + DATE LIMITE D'ENVOI
+const dateEdition = new Date();
+const dateLimite = new Date();
+dateLimite.setDate(dateEdition.getDate() + 5);
+
+const formatDate = (d) =>
+  String(d.getDate()).padStart(2,"0") + "/" +
+  String(d.getMonth()+1).padStart(2,"0") + "/" +
+  d.getFullYear();
+
+line(`Date d'édition du contrat : ${formatDate(dateEdition)}`);
+line(`Date limite d'envoi des documents : ${formatDate(dateLimite)}`);
+line("");
+  line("CONTRAT DE LOCATION MEUBLÉE SAISONNIÈRE");
+  line("Document à jour au 01/01/2026");
+  line("");
+
+ // 1 - DESIGNATION DES PARTIES
+line("1 - DESIGNATION DES PARTIES");
+
+line("Entre les soussignés, d’une part :");
+line("PROPRIETAIRE : Mr DATCHY Amaury et Mme GIN Pauline  ");
+
+line("ADRESSE : 85 avenue de Kerdanet 29669 Carantec");
+line("0641380215 ou 0640362712   tregunc.mobilhome@gmail.com");
+
+line("ci-après dénommé le « Propriétaire »");
+
+line("");
+line("et, d’autre part :");
+
+line(`Locataire : ${document.getElementById("nom").value || ""} ${document.getElementById("prenom").value || ""}`);
+line(`Adresse : ${document.getElementById("adresse").value || ""}`);
+
+line("ci-après dénommé le « Locataire »");
+
+line("");
+line("Les parties conviennent ce qui suit :");
+line("");
+
+ // 2 - DESIGNATION DU MOBIL HOME
+line("2 - DESIGNATION DU MOBIL HOME");
+line("Mobil home équipé et meublé : Louisiane Declik");
+line("Superficie : 34 m²");
+line("Composition : salon / salle à manger / cuisine / 3 chambres / 1 salle d'eau / toilette séparer");
+line("Terrasse extérieure aménagée : 12 m²");
+line("Capacité maximale : 6 personnes (personne supplémentaire interdite sans accord)");
+line("");
+line("NOM DU CAMPING : La Pommeraie de l'Océan");
+line("ADRESSE : 3 Stang Sant Laorans");
+line("CP : 29910 - VILLE : TREGUNC");
+line("EMPLACEMENT : H008");
+line("");
+
+
+line("3 - DUREE DE LA LOCATION");
+
+const s = document.getElementById("start").value;
+const e = document.getElementById("end").value;
+
+let n = 0;
+
+if (s && e) {
+  const d1 = new Date(s);
+  const d2 = new Date(e);
+
+  if (!isNaN(d1) && !isNaN(d2)) {
+    n = Math.round((d2 - d1) / 86400000);
+    if (n < 0) n = 0;
+  }
+}
+
+const txt = n === 1 ? "nuit" : "nuits";
+
+line("Début : " + (s || "non renseigné") + " à 16h00");
+line("Fin : " + (e || "non renseigné") + " à 10h00");
+line("Durée : " + n + " " + txt);
+
+line("4 - PRIX ET ARRHES");
+
+let prix = Number(document.getElementById("prix").value);
+if (isNaN(prix)) prix = 0;
+
+const type = document.getElementById("typeLoc").value;
+
+// 🔥 calcul taux selon menu
+let taux = 100;
+
+if (type === "long") {
+  taux = 30;
+} else if (type === "court") {
+  taux = 100;
+}
+
+// calculs
+const montantArrhes = prix * (taux / 100);
+const solde = prix - montantArrhes;
+
+// affichage prix
+line(`Prix total du séjour : ${prix.toFixed(2)} €`);
+line("");
+
+// affichage choix utilisateur (IMPORTANT)
+line("Nature du règlement :");
+
+if (type === "long") {
+  line("Location debutant dans plus de 15 jours - arrhes de 30%");
+} else {
+  line("Location debutant dans moins de 15 jours - paiement total (100%)");
+}
+line("");
+
+// montants
+line(`Taux d'arrhes appliqué : ${taux}%`);
+line(`Montant des arrhes : ${montantArrhes.toFixed(2)} €`);
+line(`Solde restant à régler : ${solde.toFixed(2)} €`);
+
+line("");
+
+line("Les arrhes rendent la réservation définitive selon les conditions d'annulationprévues au présent contrat.");
+
+line("");
+
+ // 5 - DEPOT DE GARANTIE
+line("5 - DEPOT DE GARANTIE");
+
+
+line("");
+
+line("Modalités de paiement :");
+line("Ces sommes doivent être fournies sous forme de DEUX chèques distincts :");
+
+line("• 1 chèque de 500 € (caution dégradations)");
+line("• 1 chèque de 130 € (caution ménage)");
+line("La garantie ménage de 130 € ne sera encaissée qu'en cas de ménage de fin de séjour jugé insuffisant.");
+
+line("");
+
+line("Sont notamment considérés comme un ménage insuffisant :");
+line("• Vaisselle non lavée ou non rangée.");
+line("• Réfrigérateur, micro-ondes, four ou plaques de cuisson non nettoyés.");
+line("• Poubelles non vidées.");
+line("• Sols non aspirés et/ou non lavés.");
+line("• Sanitaires, douche ou lavabo non nettoyés.");
+line("• Plan de travail, table ou mobilier sales.");
+line("• Terrasse laissée sale ou encombrée.");
+line("• Présence importante de sable, de poils d'animaux ou de déchets.");
+line("• Mobilier non remis à sa place.");
+line("• Plus généralement, tout logement nécessitant une intervention de ménage supérieure");
+line("à un entretien normal entre deux locations.");
+line("");
+
+line("Le propriétaire se réserve le droit d'encaisser tout ou partie de la garantie ménage afin ");
+line("de couvrir les frais de remise en état du logement.");
+
+line("Les chèques doivent être envoyés par courrier postal à l’adresse suivante :");
+line("85 avenue de Kerdanet 29660 Carantec  au moment de la signature du présent contrat.");
+
+
+line("Ils doivent être accompagnés d’une enveloppe affranchie ");
+line("pour le retour des chèques non encaissés après l’état des lieux de sortie.");
+
+
+line("Le dépôt de garantie ne constitue pas un paiement du séjour et sera restitué dans un délai ");
+line("de maximum de 1 mois le départ, sous réserve d'absence de dégradation.)");
+line("");
+
+line("");
+
+// 6 - SERVICES PROPOSES
+line("6 - SERVICES PROPOSES");
+
+line("Le propriétaire met à disposition du locataire les services suivants :");
+
+
+line("• Accueil et remise des clés (à l’accueil du camping ou via boîte à clés sécurisée hors saison)");
+
+
+
+line("• Ménage de fin de séjour (optionnel et facturé si demandé ou non réalisé)");
+
+
+
+line("• Fourniture des draps (service assuré par le camping en haute saison)");
+line("• Animation proposer par le camping inclus (service assuré par le camping du 15 Avril au 4 septembre)");
+line("• Accés au par aquatique inclus (service assuré par le camping du 15 Avril au 4 septembre)");
+
+line("• Petit déjeuner et autres services de restauration ");
+line("(service disponible au restaurant du camping, prestation à régler directement sur place)");
+
+line("");
+line("Ces services sont proposés à titre complémentaire et ne sont pas inclus dans le prix de location sauf mention contraire.");
+line("");
+
+// 7 - EQUIPEMENTS DISPONIBLES
+line("7 - EQUIPEMENTS DISPONIBLES");
+
+line("");
+
+line("Le mobil-home est entièrement équipé et mis à disposition pour un usage normal d’habitation.");
+
+
+line("Les équipements comprennent notamment :");
+line("• Cuisine équipée (plaques, réfrigérateur, vaisselle, ustensiles)");
+line("• Espace salon / séjour");
+line("• 3 Chambres avec literie");
+line("• Salle d’eau avec douche et WC séparer");
+line("• Terrasse extérieure aménagée avec barbecue à gaz");
+
+line("");
+
+line("Une fiche inventaire détaillée est fournie et consultable dans le logement.");
+
+line("");
+
+line("Tout matériel manquant, cassé ou détérioré pourra être facturé sur justificatif.");
+
+line("");
+
+ // 8 - ETAT DES LIEUX ET INVENTAIRE
+line("8 - ETAT DES LIEUX ET INVENTAIRE");
+
+line("L’accès au logement se fait en autonomie par le locataire.");
+line("(entrée indépendante ou boîte à clés sécurisée selon les consignes transmises)");
+line("");
+
+line("Un état des lieux avec inventaire du mobilier et des équipements est établi à l’arrivée et au départ du locataire.");
+
+line("");
+
+line("La fiche d’état des lieux est transmise au locataire :");
+line("• par email avant ou au début du séjour");
+line("• et affichée dans le mobil-home à disposition du locataire");
+
+line("");
+
+line("Elle doit être vérifiée à l’arrivée dans un délai maximum de 2 heures.");
+
+
+line("Toute incohérence, anomalie ou contestation (ménage non conforme, objet manquant ou détérioré) doit être :");
+
+line("• signalée immédiatement par SMS ou appel au 06 41 38 02 15");
+line("• accompagnée de photos datées et exploitables");
+
+line("");
+
+line("À défaut de signalement dans les délais impartis, le logement est considéré comme conforme et accepté sans réserve.");
+
+line("");
+
+// 9 - ANIMAUX DE COMPAGNIE
+line("9 - ANIMAUX DE COMPAGNIE");
+
+line("La présence d’un animal de compagnie est autorisée sous conditions strictes :");
+
+line("");
+
+line("• 1 seul chien autorisé par séjour");
+line("• Animaux de catégorie 1 et 2 strictement interdits");
+line("• L’animal doit être propre, vacciné et sous contrôle permanent du locataire");
+line("• L’accès aux lits, canapés et textiles est interdit pour les animaux sauf autorisation expresse");
+line("• Les dégradations, salissures ou nuisances causées par l’animal restent à la charge du locataire");
+
+line("");
+
+line("Le propriétaire se réserve le droit de refuser ou d’interrompre le séjour en cas de non-respect de ces règles.");
+
+line("");
+
+line("Toute violation pourra entraîner une résiliation immédiate du contrat sans remboursement.");
+line("");
+
+// 10 - TAXE DE SEJOUR
+line("10 - TAXE DE SEJOUR");
+
+line("La taxe de séjour est fixée à 0,66 € par jour et par personne âgée de plus de 18 ans.");
+
+
+
+line("Elle est à régler directement à l’accueil du camping lors du séjour, selon les conditions en vigueur.");
+
+line("");
+
+line(`Nombre d’adultes (assujettis) : ${adultes()}`);
+line(`Nombre d’enfants (non soumis à la taxe) : ${enfants()}`);
+line(`Durée du séjour : ${jours()} jours`);
+
+line("");
+
+const taxeSejour = (jours() * adultes() * 0.66);
+
+line(`Montant total estimé de la taxe de séjour : ${taxeSejour.toFixed(2)} €`);
+
+line("");
+
+line("Ce montant est donné à titre indicatif et peut être ajusté selon les règles fiscales en vigueur du camping ou de la commune.");
+
+line("");
+
+// 11 - CONDITIONS D'ANNULATION
+line("11 - CONDITIONS D'ANNULATION");
+
+line("Toute réservation est ferme et définitive dès le versement des arrhes.");
+
+line("");
+
+line("En cas d’annulation par le locataire :");
+line("• Les arrhes versées restent acquises au propriétaire");
+line("• Aucun remboursement ne sera effectué, quelle que soit la raison de l’annulation");
+
+line("");
+
+line("En cas de non-présentation (no-show) :");
+line("• Le séjour est considéré comme annulé");
+line("• L’intégralité des sommes versées reste acquise au propriétaire");
+
+line("");
+
+line("En cas d’annulation par le propriétaire (cas exceptionnel) :");
+line("• Les sommes versées seront intégralement remboursées au locataire");
+
+line("");
+
+line("Aucune indemnité supplémentaire ne pourra être réclamée par l’une ou l’autre des parties.");
+
+line("");
+
+// 12 - CONDITIONS GENERALES
+line("12 - CONDITIONS GENERALES");
+
+line("Le locataire s’engage à respecter l’ensemble des conditions suivantes :");
+
+line("");
+
+line("• Ne pas héberger de personnes supplémentaires sans autorisation préalable du propriétaire");
+line("• Ne pas sous-louer le logement, même à titre gratuit");
+line("• User paisiblement des lieux loués et respecter la tranquillité du voisinage");
+line("• Respecter le règlement intérieur du camping et ses consignes de sécurité");
+line("• Être couvert par une assurance responsabilité civile ou villégiature valide");
+line("Cette garantie est généralement incluse dans le contrat d'assurance habitation du locataire.");
+line("Il appartient au locataire de vérifier auprès de son assureur qu'il bénéficie bien de cette couverture.");
+line("Le propriétaire pourra demander la remise d'une attestation d'assurance Responsabilité Civile ou Villégiature ");
+line("à tout moment avant le début du séjour. À défaut de présentation de cette attestation avant l'arrivée, ");
+line("le propriétaire pourra suspendre la remise des clés jusqu'à réception de l'attestation.");
+line("• Signaler immédiatement tout dégât, dysfonctionnement ou anomalie constatée");
+line("• Respecter le règlement intérieur du camping ainsi que les consignes de sécurité en vigueur.");
+line("• La circulation des véhicules est interdite dans l'enceinte du camping entre 23h00 et 7h00.");
+line("");
+
+line("Toute dégradation, perte ou détérioration causée par le locataire ou ses occupants sera facturée sur justificatifs.");
+
+line("");
+
+line("En cas de non-respect grave du règlement intérieur ou de comportement inapproprié, ");
+line("le propriétaire ou la direction du camping pourra mettre fin au séjour sans remboursement.");
+
+line("");
+
+line("La réservation devient ferme uniquement après encaissement des arrhes ou du paiement total selon les conditions du contrat.");
+
+line("");
+
+line("Le propriétaire s’engage à fournir un logement conforme à la description et en état d’usage normal.");
+
+line("");
+
+// 13 - DOCUMENTS A RENVOYER / REGLEMENT
+line("13 - DOCUMENTS A RENVOYER / REGLEMENT");
+
+line("");
+
+line("Le locataire doit retourner les documents suivants :");
+line("• Contrat signé en double exemplaire");
+line("Le présent contrat peut être signé électroniquement, cette signature ayant la même valeur qu'une signature manuscrite");
+line("• Deux chèques de caution (500 € et 130 €)");
+line("• Règlement des arrhes");
+line("• Enveloppe affranchie pour retour des chèques");
+line("• Le reglement des arhhes ou du montant total de la location par virement");
+line(" IBAN: FR76 4061 8805 0400 0408 4916 949    BIC: BOUSFRPPXXX");
+line("");
+
+line("Adresse d’envoi : 85 avenue de Kerdanet - 29660 Carantec");
+
+line("");
+
+// 💰 CALCULS SANS REDÉCLARATION (IMPORTANT)
+let prixTotal = Number(document.getElementById("prix").value);
+let typeLoc = document.getElementById("typeLoc").value;
+
+let arrhesCalc = typeLoc === "long" ? prixTotal * 0.30 : prixTotal;
+let soldeCalc = prixTotal - arrhesCalc;
+
+// 📅 DATE SANS FUNCTION (ULTRA SAFE)
+let startDateRaw = document.getElementById("start").value;
+let startDateObj = new Date(startDateRaw);
+
+let dateSoldeObj = new Date(startDateObj);
+dateSoldeObj.setDate(dateSoldeObj.getDate() - 15);
+
+// format direct INLINE (sans function)
+let d = dateSoldeObj;
+let dateSoldeTxt =
+  String(d.getDate()).padStart(2,"0") + "/" +
+  String(d.getMonth()+1).padStart(2,"0") + "/" +
+  d.getFullYear();
+
+line("Récapitulatif :");
+line("Arrhes : " + arrhesCalc.toFixed(2) + " €");
+line("Solde restant apres le versement des Arrhes : " + soldeCalc.toFixed(2) + " €");
+
+line("");
+
+line("Date limite de paiement du solde : " + dateSoldeTxt + " (J-15 avant arrivée)");
+
+line("");
+
+line("Passé ce délai, la réservation pourra être annulée sans remboursement.");
+
+line("");
+
+
+
+  line("Signature propriétaire : Lu et approuvé");
+  line("DATCHY-GIN INDIVISION Siret: 10255179300015");
+line("3 STANG SANT LAORANS, 29910 TREGUNC");
+line("");
+line("");
+line("");
+line("");
+line("");
+line("");
+line("");
+
+  line("Signature locataire : Lu et approuvé");
+
+
+
+// 📄 NOM DE FICHIER SÛR ET SIMPLE
+const nomClient = (document.getElementById("nom").value || "client")
+  .replace(/[^a-zA-Z0-9]/g, "");
+
+const prenomClient = (document.getElementById("prenom").value || "")
+  .replace(/[^a-zA-Z0-9]/g, "");
+
+const debut = document.getElementById("start").value || "";
+const fin = document.getElementById("end").value || "";
+
+// format simple sans fonctions externes (ULTRA IMPORTANT)
+const fichier =
+  "contrat_" +
+  num + "_" +
+  nomClient + "_" +
+  prenomClient + "_" +
+  debut + "_" +
+  fin +
+  ".pdf";
+  
+  const totalPages = doc.internal.getNumberOfPages();
+
+for (let i = 1; i <= totalPages; i++) {
+  doc.setPage(i);
+  doc.setFontSize(9);
+
+  const pageText = `${i} / ${totalPages}`;
+
+  doc.text(pageText, 190, 285, { align: "right" });
+}
+
+doc.save(fichier);
+}
+
+</script>
+
+</body>
+</html>
