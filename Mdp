@@ -1,0 +1,61 @@
+<body>
+
+<div id="login" style="
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:linear-gradient(135deg,#2e7d32,#1b5e20);
+  font-family:Arial;
+  z-index:99999;
+">
+
+  <div style="
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    width:300px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.3);
+  ">
+
+    <h2>Accès sécurisé</h2>
+
+    <input id="mdp" type="password" placeholder="Mot de passe" style="
+      width:100%;
+      padding:10px;
+      margin-top:10px;
+      border:1px solid #ccc;
+      border-radius:6px;
+    ">
+
+    <button onclick="verifier()" style="
+      width:100%;
+      margin-top:15px;
+      padding:10px;
+      background:#2e7d32;
+      color:white;
+      border:none;
+      border-radius:6px;
+      cursor:pointer;
+    ">
+      Entrer
+    </button>
+
+    <p id="error" style="color:red;margin-top:10px;"></p>
+
+  </div>
+</div>
+
+<script>
+function verifier() {
+  const mdp = document.getElementById("mdp").value;
+
+  if (mdp === "1234") {
+    document.getElementById("login").style.display = "none";
+  } else {
+    document.getElementById("error").textContent = "Mot de passe incorrect";
+  }
+}
+</script>
